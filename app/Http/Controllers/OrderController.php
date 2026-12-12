@@ -40,7 +40,6 @@ class OrderController extends Controller
         Request $request,
         string $orderCode,
         OrderLoyaltyService $orderLoyaltyService,
-        LoyaltySettings $loyaltySettings,
     ): View {
         $order = Order::query()
             ->with(['items.variant.product', 'items.review', 'items.devices', 'statusHistories', 'loyaltyPointTransactions', 'user'])
@@ -53,7 +52,8 @@ class OrderController extends Controller
             : null;
         $reservationExpiresAt = app(OrderInventoryReservationService::class)->expiresAt($order);
         $redeemedPoints = abs((int) $order->loyaltyPointTransactions->where('type', 'redeem')->sum('points'));
-        $earnedTransaction = $order->loyaltyPointTransactions->firstWhere('type', 'earn_pending');
+        $earnedTransaction = $order->loyaltyPointTransactions->firstWhere('type', 'earn')
+            ?? $order->loyaltyPointTransactions->firstWhere('type', 'earn_pending');
         $earnedPoints = $earnedTransaction ? (int) $earnedTransaction->points : 0;
         $estimatedPoints = ($earnedTransaction === null && $order->status !== 'cancelled')
             ? $orderLoyaltyService->estimatePointsForOrder($order)
@@ -72,7 +72,6 @@ class OrderController extends Controller
             'earnedTransaction' => $earnedTransaction,
             'earnedPoints' => $earnedPoints,
             'estimatedPoints' => $estimatedPoints,
-            'loyaltyPendingDays' => $loyaltySettings->all()['pending_days'],
         ]);
     }
 
@@ -228,7 +227,7 @@ class OrderController extends Controller
         $warrantyCode = DeviceRegistrationService::normalizeWarrantyCode($identifier);
         if ($warrantyCode !== null) {
             $device = Device::query()
-                ->with('variant.product')
+                ->with(['variant.product', 'order'])
                 ->where('warranty_code', $warrantyCode)
                 ->first();
 
@@ -240,7 +239,7 @@ class OrderController extends Controller
         $serial = DeviceRegistrationService::normalizeSerial($identifier);
         $imei = DeviceRegistrationService::normalizeImei($identifier);
         $device = Device::query()
-            ->with('variant.product')
+            ->with(['variant.product', 'order'])
             ->where(function ($query) use ($serial, $imei): void {
                 $query->where('serial_number', $serial)
                     ->orWhere('imei', $imei);
@@ -252,7 +251,7 @@ class OrderController extends Controller
         }
 
         $order = Order::query()
-            ->with(['items.devices.variant.product', 'items.devices.serviceHistories', 'items.devices.order'])
+            ->with(['items.devices.variant.product', 'items.devices.order'])
             ->where('order_code', mb_strtoupper($identifier))
             ->first();
         $looksLikeOrderCode = preg_match('/^(?:ST|ORD)[A-Z0-9-]{6,}$/i', $identifier) === 1;
@@ -318,7 +317,7 @@ class OrderController extends Controller
             }
 
             $devices = Device::query()
-                ->with(['serviceHistories', 'variant.product', 'order'])
+                ->with(['variant.product', 'order'])
                 ->where('user_id', $user->getKey())
                 ->where('customer_phone', $phone)
                 ->latest('id')
@@ -342,9 +341,7 @@ class OrderController extends Controller
         $showPrivateDetails = $request->user() !== null
             && (int) $request->user()->getKey() === (int) $device->user_id;
 
-        if ($showPrivateDetails) {
-            $device->load(['serviceHistories', 'order']);
-        }
+        $device->loadMissing('order');
 
         return view('store.warranty.device-result', [
             'devices' => collect([$device]),
