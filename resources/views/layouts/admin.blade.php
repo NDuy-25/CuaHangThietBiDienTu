@@ -145,20 +145,6 @@
                             'icon' => 'M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z',
                         ],
                         [
-                            'label' => 'Phiếu bảo trì & Lịch hẹn',
-                            'route' => 'admin.service-requests.index',
-                            'active' => request()->routeIs('admin.service-requests.*', 'admin.service-slots.*'),
-                            'permission' => 'manage_service_requests',
-                            'icon' => 'M8 7h8m-8 5h8m-8 5h4m-7 4h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z',
-                        ],
-                        [
-                            'label' => 'Nhắc lịch bảo trì',
-                            'route' => 'admin.maintenance-reminders.index',
-                            'active' => request()->routeIs('admin.maintenance-reminders.*'),
-                            'permission' => 'manage_maintenance_reminders',
-                            'icon' => 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z',
-                        ],
-                        [
                             'label' => 'Chính sách bảo hành',
                             'route' => 'admin.warranty-policies.index',
                             'active' => request()->routeIs('admin.warranty-policies.*'),
