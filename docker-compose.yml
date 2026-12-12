@@ -28,6 +28,7 @@ services:
             - mailpit
     queue:
         image: 'sail-8.5/app'
+        entrypoint: []
         command:
             - php
             - artisan
@@ -51,6 +52,7 @@ services:
         restart: unless-stopped
     scheduler:
         image: 'sail-8.5/app'
+        entrypoint: []
         command:
             - php
             - artisan
